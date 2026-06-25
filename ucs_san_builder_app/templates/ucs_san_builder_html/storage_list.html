@@ -1,0 +1,868 @@
+{% extends 'ucs_san_builder_html/base.html' %}
+
+{% block title %}Storage Arrays - UCS SAN Builder{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- STYLES — page-specific CSS                                                -->
+<!-- ========================================================================== -->
+{% block extra_styles %}
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        color: white;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin: 0;
+    }
+
+    .add-storage-btn {
+        background: white;
+        color: #354564;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .add-storage-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .storage-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .storage-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        cursor: grab;
+        border-top: 4px solid transparent;
+        background-image: linear-gradient(white, white), linear-gradient(90deg, #5A85C2, #6D98D0);
+        background-origin: border-box;
+        background-clip: padding-box, border-box;
+    }
+
+    .storage-card:active {
+        cursor: grabbing;
+    }
+
+    .storage-card.dragging {
+        opacity: 0.4;
+        transform: scale(0.95);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .storage-card.drag-over {
+        border: 2px dashed #5A85C2;
+        background: #eef3fa;
+    }
+
+    .drag-handle {
+        position: absolute;
+        top: 0.6rem;
+        right: 0.6rem;
+        color: #ccc;
+        font-size: 1rem;
+        cursor: grab;
+        transition: color 0.2s ease;
+        z-index: 1;
+    }
+
+    .drag-handle:hover {
+        color: #5A85C2;
+    }
+
+    .storage-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .storage-icon {
+        font-size: 3rem;
+        color: #5A85C2;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .storage-name {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #333;
+        text-align: center;
+        margin-bottom: 0.5rem;
+        word-wrap: break-word;
+    }
+
+    .storage-vendor {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #5A85C2;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .storage-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #eee;
+    }
+
+    .storage-info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #666;
+    }
+
+    .storage-info-item i {
+        color: #5A85C2;
+        width: 20px;
+    }
+
+    .storage-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 1rem;
+    }
+
+    .edit-btn, .delete-btn {
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        color: white;
+    }
+
+    .edit-btn {
+        background: #5A85C2;
+    }
+
+    .edit-btn:hover {
+        background: #4C74AD;
+        transform: scale(1.05);
+    }
+
+    .delete-btn {
+        background: #ff4757;
+    }
+
+    .delete-btn:hover {
+        background: #ff3838;
+        transform: scale(1.05);
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+    }
+
+    .status-active {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-inactive {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-state-icon {
+        font-size: 5rem;
+        color: #ddd;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state h3 {
+        font-size: 1.5rem;
+        color: #666;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+        color: #999;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(5px);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal.show {
+        display: flex;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        max-width: 500px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #333;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: #999;
+        cursor: pointer;
+        transition: color 0.3s ease;
+    }
+
+    .close-btn:hover {
+        color: #333;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+
+    .required {
+        color: #ff4757;
+    }
+
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        padding: 0.8rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+        outline: none;
+        border-color: #5A85C2;
+    }
+
+    .form-textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    .form-help {
+        display: block;
+        margin-top: 0.3rem;
+        font-size: 0.85rem;
+        color: #666;
+        font-style: italic;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 2rem;
+    }
+
+    .btn-cancel, .btn-submit {
+        padding: 0.8rem 2rem;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-cancel {
+        background: #f0f0f0;
+        color: #333;
+    }
+
+    .btn-cancel:hover {
+        background: #e0e0e0;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #5A85C2 0%, #6D98D0 100%);
+        color: white;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(90, 133, 194, 0.4);
+    }
+
+    .storage-content {
+        margin-top: 2rem;
+    }
+{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- CONTENT — page markup                                                     -->
+<!-- ========================================================================== -->
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-hdd"></i>
+        Storage Arrays
+    </h1>
+    <button class="add-storage-btn" onclick="openAddStorageModal()">
+        <i class="fas fa-plus"></i>
+        Add Storage Array
+    </button>
+</div>
+
+<div class="storage-content">
+{% if storage_arrays %}
+<div class="storage-grid">
+    {% for storage in storage_arrays %}
+    <div class="storage-card" data-storage-id="{{ storage.id }}" draggable="true">
+        <div class="drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+        <div class="storage-icon">
+            <i class="fas fa-database"></i>
+        </div>
+        <div class="storage-name">{{ storage.name }}</div>
+        <div class="storage-vendor">{{ storage.vendor }}</div>
+        <div class="storage-info">
+            <div class="storage-info-item">
+                <i class="fas fa-network-wired"></i>
+                <span>{{ storage.ip_address }}</span>
+            </div>
+            {% if storage.model %}
+            <div class="storage-info-item">
+                <i class="fas fa-tag"></i>
+                <span>{{ storage.model }}</span>
+            </div>
+            {% endif %}
+            {% if storage.description %}
+            <div class="storage-info-item">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ storage.description }}</span>
+            </div>
+            {% endif %}
+        </div>
+        <div style="text-align: center;">
+                {% if storage.is_connected == True %}
+                <span class="status-badge status-active">
+                    <i class="fas fa-plug" style="margin-right: 0.2rem;"></i> Connected
+                </span>
+                {% elif storage.is_connected == False %}
+                <span class="status-badge status-inactive">
+                    <i class="fas fa-unlink" style="margin-right: 0.2rem;"></i> No Connectivity
+                </span>
+                {% else %}
+                <span class="status-badge" style="background: #e2e8f0; color: #718096;">
+                    <i class="fas fa-question-circle" style="margin-right: 0.2rem;"></i> Not Tested
+                </span>
+                {% endif %}
+            {% if storage.is_default_storage_array %}
+            <span class="status-badge status-active" style="margin-left: 0.3rem;" title="Default Storage Array">
+                <i class="fas fa-star"></i> Default
+            </span>
+            {% endif %}
+        </div>
+        <div class="storage-actions">
+            <button class="edit-btn" onclick="openEditStorageModal({{ storage.id }}, '{{ storage.name }}', '{{ storage.vendor }}', '{{ storage.model }}', '{{ storage.ip_address }}', '{{ storage.username }}', '{{ storage.password }}', '{{ storage.description }}', '{{ storage.default_svm|default:'' }}', '{{ storage.storage_system_id|default:'' }}', {{ storage.is_default_storage_array|lower }}, '{{ storage.default_fabric_a_ports|default:'' }}', '{{ storage.default_fabric_b_ports|default:'' }}')">
+                <i class="fas fa-edit"></i> Edit
+            </button>
+            <button class="delete-btn" onclick="deleteStorage({{ storage.id }}, '{{ storage.name }}')">
+                <i class="fas fa-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">
+        <i class="fas fa-hdd"></i>
+    </div>
+    <h3>No Storage Arrays</h3>
+    <p>Add your first storage array to get started</p>
+</div>
+{% endif %}
+</div>
+
+<!-- Add/Edit Storage Modal -->
+<div id="storageModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title" id="modalTitle">Add Storage Array</h2>
+            <button class="close-btn" onclick="closeStorageModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form id="storageForm">
+            <div class="form-group">
+                <label class="form-label">Name <span class="required">*</span></label>
+                <input type="text" id="storageName" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Vendor <span class="required">*</span></label>
+                <select id="storageVendor" class="form-input" required onchange="toggleDefaultSvmField()">
+                    <option value="NetApp">NetApp</option>
+                    <option value="Hitachi">Hitachi</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Model</label>
+                <input type="text" id="storageModel" class="form-input" placeholder="e.g., FAS2750, FlashArray//X">
+            </div>
+            <div class="form-group">
+                <label class="form-label">IP Address / FQDN <span class="required">*</span></label>
+                <input type="text" id="storageIpAddress" class="form-input" required placeholder="e.g., 192.168.1.100 or storage.example.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Username <span class="required">*</span></label>
+                <input type="text" id="storageUsername" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password <span class="required">*</span></label>
+                <input type="password" id="storagePassword" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Device Alias or WWPN Fabric A</label>
+                <textarea id="storageWwpnFabricA" class="form-textarea" placeholder="One Alias / WWPN per line, e.g.:&#10;NetApp_Node1_Lif1&#10;50:00:00:00:00:00:00:01" rows="4"></textarea>
+                <small class="form-help">Enter one Device Alias / WWPN per line (format: NetApp_Node1_Lif1 / 50:00:00:00:00:00:00:01). Device Alias should be the same as the one you created on MDS switch.</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Device Alias or WWPN Fabric B</label>
+                <textarea id="storageWwpnFabricB" class="form-textarea" placeholder="One AliasWWPN per line, e.g.:&#10;NetApp_Node1_Lif2&#10;50:00:00:00:00:00:00:03" rows="4"></textarea>
+                <small class="form-help">Enter one Device Alias / WWPN per line (format: NetApp_Node1_Lif2 / 50:00:00:00:00:00:00:03). Device Alias should be the same as the one you created on MDS switch.</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="storageDescription" class="form-textarea" placeholder="Additional notes..."></textarea>
+            </div>
+            <div class="form-group" id="defaultSvmGroup">
+                <label class="form-label">Default SVM</label>
+                <input type="text" id="defaultSvm" class="form-input" placeholder="e.g., svm_prod, svm_dev">
+            </div>
+            <div class="form-group" id="storageSystemIdGroup">
+                <label class="form-label">Storage System ID</label>
+                <input type="text" id="storageSystemId" class="form-input" placeholder="e.g., 643706">
+                <small class="form-help">The Hitachi storage system ID (visible in Hitachi management console)</small>
+            </div>
+            <div class="form-group" id="defaultFabricAPortsGroup">
+                <label class="form-label">Default Fabric A Ports</label>
+                <textarea id="defaultFabricAPorts" class="form-textarea" placeholder="Comma-separated port IDs, e.g.:&#10;CL1-A, CL2-A" rows="3"></textarea>
+                <small class="form-help">Comma-separated list of Hitachi storage ports for Fabric A (e.g., CL1-A, CL2-A)</small>
+            </div>
+            <div class="form-group" id="defaultFabricBPortsGroup">
+                <label class="form-label">Default Fabric B Ports</label>
+                <textarea id="defaultFabricBPorts" class="form-textarea" placeholder="Comma-separated port IDs, e.g.:&#10;CL3-A, CL4-A" rows="3"></textarea>
+                <small class="form-help">Comma-separated list of Hitachi storage ports for Fabric B (e.g., CL3-A, CL4-A)</small>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="is_default_storage_array" name="is_default_storage_array">
+                    <span>Set as Default Storage Array</span>
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" onclick="closeStorageModal()">Cancel</button>
+                <button type="submit" class="btn-submit">Save</button>
+                <div id="connectivityStatus" style="display: none; align-items: center; gap: 0.5rem; margin-left: 0.5rem;">
+                    <i id="connectivitySpinner" class="fas fa-spinner fa-spin" style="color: #5A85C2; font-size: 1.2rem;"></i>
+                    <i id="connectivityCheck" class="fas fa-check-circle" style="display: none; color: #28a745; font-size: 1.2rem;"></i>
+                    <i id="connectivityFail" class="fas fa-times-circle" style="display: none; color: #dc3545; font-size: 1.2rem;"></i>
+                    <span id="connectivityText" style="font-size: 0.85rem; color: #666;">Testing connectivity...</span>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- SCRIPTS — page-specific JS                                                -->
+<!-- ========================================================================== -->
+{% block extra_scripts %}
+<script>
+    let editingStorageId = null;
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function toggleDefaultSvmField() {
+        const vendor = document.getElementById('storageVendor').value;
+        const defaultSvmGroup = document.getElementById('defaultSvmGroup');
+        const storageSystemIdGroup = document.getElementById('storageSystemIdGroup');
+        const defaultFabricAPortsGroup = document.getElementById('defaultFabricAPortsGroup');
+        const defaultFabricBPortsGroup = document.getElementById('defaultFabricBPortsGroup');
+        
+        if (vendor === 'NetApp') {
+            defaultSvmGroup.style.display = 'block';
+            storageSystemIdGroup.style.display = 'none';
+            defaultFabricAPortsGroup.style.display = 'none';
+            defaultFabricBPortsGroup.style.display = 'none';
+            document.getElementById('storageSystemId').value = '';
+            document.getElementById('defaultFabricAPorts').value = '';
+            document.getElementById('defaultFabricBPorts').value = '';
+        } else if (vendor === 'Hitachi') {
+            defaultSvmGroup.style.display = 'none';
+            storageSystemIdGroup.style.display = 'block';
+            defaultFabricAPortsGroup.style.display = 'block';
+            defaultFabricBPortsGroup.style.display = 'block';
+            document.getElementById('defaultSvm').value = '';
+        } else {
+            defaultSvmGroup.style.display = 'none';
+            storageSystemIdGroup.style.display = 'none';
+            defaultFabricAPortsGroup.style.display = 'none';
+            defaultFabricBPortsGroup.style.display = 'none';
+            document.getElementById('defaultSvm').value = '';
+            document.getElementById('storageSystemId').value = '';
+            document.getElementById('defaultFabricAPorts').value = '';
+            document.getElementById('defaultFabricBPorts').value = '';
+        }
+    }
+
+    function openAddStorageModal() {
+        editingStorageId = null;
+        document.getElementById('modalTitle').textContent = 'Add Storage Array';
+        document.getElementById('storageForm').reset();
+        document.getElementById('storageVendor').value = 'NetApp';
+        toggleDefaultSvmField();
+        document.getElementById('connectivityStatus').style.display = 'none';
+        document.getElementById('storageModal').classList.add('show');
+    }
+
+    function openEditStorageModal(id, name, vendor, model, ipAddress, username, password, description, defaultSvm, storageSystemId, isDefault, defaultFabricAPorts, defaultFabricBPorts) {
+        editingStorageId = id;
+        document.getElementById('modalTitle').textContent = 'Edit Storage Array';
+        document.getElementById('storageName').value = name;
+        document.getElementById('storageVendor').value = vendor;
+        toggleDefaultSvmField();
+        document.getElementById('storageModel').value = model;
+        document.getElementById('storageIpAddress').value = ipAddress;
+        document.getElementById('storageUsername').value = username;
+        document.getElementById('storagePassword').value = password;
+        document.getElementById('storageDescription').value = description;
+        document.getElementById('defaultSvm').value = defaultSvm || '';
+        document.getElementById('storageSystemId').value = storageSystemId || '';
+        document.getElementById('defaultFabricAPorts').value = defaultFabricAPorts || '';
+        document.getElementById('defaultFabricBPorts').value = defaultFabricBPorts || '';
+        document.getElementById('is_default_storage_array').checked = isDefault === 'True' || isDefault === true;
+        document.getElementById('connectivityStatus').style.display = 'none';
+        
+        // Fetch full storage details to get WWPN lists
+        fetch(`/api/storage/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.wwpn_fabric_a && Array.isArray(data.wwpn_fabric_a)) {
+                    document.getElementById('storageWwpnFabricA').value = data.wwpn_fabric_a.join('\n');
+                }
+                if (data.wwpn_fabric_b && Array.isArray(data.wwpn_fabric_b)) {
+                    document.getElementById('storageWwpnFabricB').value = data.wwpn_fabric_b.join('\n');
+                }
+            })
+            .catch(error => console.error('Error fetching storage details:', error));
+        
+        document.getElementById('storageModal').classList.add('show');
+    }
+
+    function closeStorageModal() {
+        document.getElementById('storageModal').classList.remove('show');
+        document.getElementById('storageForm').reset();
+        document.getElementById('connectivityStatus').style.display = 'none';
+        editingStorageId = null;
+    }
+
+    document.getElementById('storageForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Parse WWPN text areas into arrays
+        const wwpnFabricAText = document.getElementById('storageWwpnFabricA').value;
+        const wwpnFabricBText = document.getElementById('storageWwpnFabricB').value;
+        
+        const wwpnFabricA = wwpnFabricAText
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+        
+        const wwpnFabricB = wwpnFabricBText
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+
+        const storageData = {
+            name: document.getElementById('storageName').value,
+            vendor: document.getElementById('storageVendor').value,
+            model: document.getElementById('storageModel').value,
+            ip_address: document.getElementById('storageIpAddress').value,
+            username: document.getElementById('storageUsername').value,
+            password: document.getElementById('storagePassword').value,
+            wwpn_fabric_a: wwpnFabricA,
+            wwpn_fabric_b: wwpnFabricB,
+            description: document.getElementById('storageDescription').value,
+            default_svm: document.getElementById('defaultSvm').value,
+            storage_system_id: document.getElementById('storageSystemId').value,
+            default_fabric_a_ports: document.getElementById('defaultFabricAPorts').value,
+            default_fabric_b_ports: document.getElementById('defaultFabricBPorts').value,
+            is_default_storage_array: document.getElementById('is_default_storage_array').checked
+        };
+
+        const url = editingStorageId 
+            ? `/api/storage/${editingStorageId}/update/`
+            : '/api/storage/create/';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(storageData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Test connectivity before reloading
+                testConnectivity(data.storage.id);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+        });
+    });
+
+    async function testConnectivity(storageId) {
+        const statusDiv = document.getElementById('connectivityStatus');
+        const spinner = document.getElementById('connectivitySpinner');
+        const checkIcon = document.getElementById('connectivityCheck');
+        const failIcon = document.getElementById('connectivityFail');
+        const statusText = document.getElementById('connectivityText');
+
+        // Show spinner
+        statusDiv.style.display = 'flex';
+        spinner.style.display = 'inline-block';
+        checkIcon.style.display = 'none';
+        failIcon.style.display = 'none';
+        statusText.textContent = 'Testing connectivity...';
+        statusText.style.color = '#666';
+
+        try {
+            const response = await fetch(`/api/storage/${storageId}/test-connectivity/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+
+            const data = await response.json();
+            spinner.style.display = 'none';
+
+            if (data.success) {
+                checkIcon.style.display = 'inline-block';
+                statusText.textContent = 'Connected successfully!';
+                statusText.style.color = '#28a745';
+            } else {
+                failIcon.style.display = 'inline-block';
+                statusText.textContent = 'Connection failed';
+                statusText.style.color = '#dc3545';
+            }
+        } catch (err) {
+            spinner.style.display = 'none';
+            failIcon.style.display = 'inline-block';
+            statusText.textContent = 'Connection failed';
+            statusText.style.color = '#dc3545';
+        }
+
+        // Reload after a short delay so user sees the result
+        setTimeout(() => {
+            window.location.reload();
+        }, 1500);
+    }
+
+    function deleteStorage(id, name) {
+        if (!confirm(`Are you sure you want to delete "${name}"?`)) {
+            return;
+        }
+
+        fetch(`/api/storage/${id}/delete/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+        });
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('storageModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeStorageModal();
+        }
+    });
+
+    // --- Drag & Drop Reordering ---
+    function initDragAndDrop() {
+        const grid = document.querySelector('.storage-grid');
+        if (!grid) return;
+
+        let draggedCard = null;
+
+        grid.addEventListener('dragstart', (e) => {
+            const card = e.target.closest('.storage-card');
+            if (!card) return;
+            draggedCard = card;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+
+        grid.addEventListener('dragend', (e) => {
+            const card = e.target.closest('.storage-card');
+            if (card) card.classList.remove('dragging');
+            document.querySelectorAll('.storage-card.drag-over').forEach(c => c.classList.remove('drag-over'));
+            draggedCard = null;
+        });
+
+        grid.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const card = e.target.closest('.storage-card');
+            if (card && card !== draggedCard) {
+                document.querySelectorAll('.storage-card.drag-over').forEach(c => c.classList.remove('drag-over'));
+                card.classList.add('drag-over');
+            }
+        });
+
+        grid.addEventListener('dragleave', (e) => {
+            const card = e.target.closest('.storage-card');
+            if (card) card.classList.remove('drag-over');
+        });
+
+        grid.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            const targetCard = e.target.closest('.storage-card');
+            if (!targetCard || !draggedCard || targetCard === draggedCard) return;
+
+            targetCard.classList.remove('drag-over');
+
+            const cards = [...grid.querySelectorAll('.storage-card')];
+            const draggedIdx = cards.indexOf(draggedCard);
+            const targetIdx = cards.indexOf(targetCard);
+
+            if (draggedIdx < targetIdx) {
+                grid.insertBefore(draggedCard, targetCard.nextSibling);
+            } else {
+                grid.insertBefore(draggedCard, targetCard);
+            }
+
+            const newOrder = [...grid.querySelectorAll('.storage-card')].map(c => parseInt(c.dataset.storageId));
+            try {
+                await fetch('/api/storage/reorder/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ order: newOrder })
+                });
+            } catch (err) {
+                console.error('Failed to save order:', err);
+            }
+        });
+    }
+
+    initDragAndDrop();
+</script>
+{% endblock %}

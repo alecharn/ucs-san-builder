@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UCS SAN Builder{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #354564 0%, #3568C6 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 70px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #354564;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo i {
+            font-size: 1.8rem;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #555;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: #354564;
+            background: rgba(53, 69, 100, 0.1);
+        }
+
+        .nav-links a.active {
+            color: #354564;
+            background: rgba(53, 69, 100, 0.15);
+        }
+
+        .nav-links a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 3px;
+            background: #354564;
+            border-radius: 2px;
+        }
+
+        .content {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        {% block extra_styles %}{% endblock %}
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="header">
+        <nav class="nav-container">
+            <a href="{% url 'ucs_san_builder_app:home' %}" class="logo">
+                <i class="fas fa-network-wired"></i>
+                UCS SAN Builder
+            </a>
+            <ul class="nav-links">
+                <li>
+                    <a href="{% url 'ucs_san_builder_app:home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                        <i class="fas fa-home"></i> Home
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'ucs_san_builder_app:device_list' %}" class="{% if request.resolver_match.url_name == 'device_list' %}active{% endif %}">
+                        <i class="fas fa-server"></i> Devices
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'ucs_san_builder_app:intersight_list' %}" class="{% if request.resolver_match.url_name == 'intersight_list' %}active{% endif %}">
+                        <i class="fas fa-cloud"></i> Intersight
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'ucs_san_builder_app:storage_list' %}" class="{% if request.resolver_match.url_name == 'storage_list' %}active{% endif %}">
+                        <i class="fas fa-hdd"></i> Storage
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'ucs_san_builder_app:build' %}" class="{% if request.resolver_match.url_name == 'build' %}active{% endif %}">
+                        <i class="fas fa-hammer"></i> Build
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,601 @@
+{% extends 'ucs_san_builder_html/base.html' %}
+
+{% block title %}Deployment Progress - UCS SAN Builder{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- STYLES — page-specific CSS                                                -->
+<!-- ========================================================================== -->
+{% block extra_styles %}
+<style>
+    .progress-container {
+        max-width: 900px;
+        margin: 3rem auto;
+    }
+
+    .progress-header {
+        margin-bottom: 3rem;
+        text-align: center;
+    }
+
+    .progress-header h1 {
+        color: white;
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .progress-header p {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.1rem;
+    }
+
+    .progress-content {
+        background: white;
+        border-radius: 12px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .deployment-step {
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 8px;
+        border-left: 4px solid #e0e0e0;
+        background: #f9f9f9;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .deployment-step.in_progress {
+        border-left-color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    .deployment-step.success {
+        border-left-color: #4caf50;
+        background: rgba(76, 175, 80, 0.05);
+    }
+
+    .deployment-step.completed {
+        border-left-color: #4caf50;
+        background: rgba(76, 175, 80, 0.05);
+    }
+
+    .deployment-step.error {
+        border-left-color: #f44336;
+        background: rgba(244, 67, 54, 0.05);
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4);
+        }
+        50% {
+            box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+        }
+    }
+
+    .step-icon {
+        font-size: 1.5rem;
+        min-width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: white;
+    }
+
+    .step-icon.in_progress {
+        color: #667eea;
+    }
+
+    .step-icon.in_progress i {
+        animation: spin 1s linear infinite;
+    }
+
+    .step-icon.success, .step-icon.completed {
+        color: #4caf50;
+    }
+
+    .step-icon.error {
+        color: #f44336;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .step-content {
+        flex: 1;
+    }
+
+    .step-fabric {
+        font-weight: 600;
+        color: #667eea;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .step-device {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+
+    .step-message {
+        color: #666;
+        font-size: 0.95rem;
+        font-family: monospace;
+    }
+
+    .deployment-summary {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: #f9f9f9;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .deployment-summary.success {
+        background: rgba(76, 175, 80, 0.1);
+        border: 2px solid #4caf50;
+    }
+
+    .deployment-summary.error {
+        background: rgba(244, 67, 54, 0.1);
+        border: 2px solid #f44336;
+    }
+
+    .summary-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .summary-icon.success {
+        color: #4caf50;
+    }
+
+    .summary-icon.error {
+        color: #f44336;
+    }
+
+    .summary-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #333;
+    }
+
+    .summary-message {
+        color: #666;
+        margin-bottom: 1.5rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+
+    .btn {
+        padding: 0.8rem 2rem;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+        background: #f0f0f0;
+        color: #333;
+    }
+
+    .btn-secondary:hover {
+        background: #e0e0e0;
+    }
+
+    .loading-container {
+        text-align: center;
+        padding: 4rem 2rem;
+        min-height: 300px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .loading-spinner {
+        font-size: 4rem;
+        color: #667eea;
+        animation: spin 1.5s linear infinite;
+        margin-bottom: 1.5rem;
+    }
+
+    .loading-text {
+        color: #666;
+        font-size: 1.1rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .loading-subtext {
+        color: #999;
+        font-size: 0.95rem;
+    }
+
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 0.8rem 1.2rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        margin-top: 1.5rem;
+        font-weight: 600;
+        font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .profile-header:first-child {
+        margin-top: 0;
+    }
+
+    .profile-header .profile-count {
+        background: rgba(255, 255, 255, 0.25);
+        padding: 0.15rem 0.6rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        margin-left: auto;
+    }
+
+    .bulk-progress-bar {
+        background: #f0f0f0;
+        border-radius: 8px;
+        height: 8px;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+
+    .bulk-progress-bar-fill {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 100%;
+        border-radius: 8px;
+        transition: width 0.5s ease;
+    }
+</style>
+{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- CONTENT — page markup                                                     -->
+<!-- ========================================================================== -->
+{% block content %}
+<div class="progress-container">
+    <div class="progress-header">
+        <h1><i class="fas fa-tasks"></i> Deployment Progress</h1>
+        <p>🚀 Building your SAN configuration...</p>
+    </div>
+
+    <div class="progress-content">
+        <div id="loadingContainer" class="loading-container">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner"></i>
+            </div>
+            <div class="loading-text">Building your SAN configuration</div>
+            <div class="loading-subtext">This may take a few moments...</div>
+        </div>
+
+        <div id="stepsContainer" style="display: none;">
+            <!-- Steps will be dynamically added here -->
+        </div>
+
+        <div id="summaryContainer" style="display: none;">
+            <!-- Summary will be shown here after completion -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- ========================================================================== -->
+<!-- SCRIPTS — page-specific JS                                                -->
+<!-- ========================================================================== -->
+{% block extra_scripts %}
+<script>
+    // Check for bulk or single deployment config
+    const bulkDeploymentConfigs = JSON.parse(sessionStorage.getItem('bulkDeploymentConfigs'));
+    const deploymentConfig = JSON.parse(sessionStorage.getItem('deploymentConfig'));
+    
+    if (!bulkDeploymentConfigs && !deploymentConfig) {
+        alert('No deployment configuration found. Redirecting to build page...');
+        window.location.href = "{% url 'ucs_san_builder_app:build' %}";
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function renderStep(step) {
+        const stepsContainer = document.getElementById('stepsContainer');
+        const stepDiv = document.createElement('div');
+        stepDiv.className = `deployment-step ${step.status}`;
+        
+        let icon = '';
+        if (step.status === 'in_progress') {
+            icon = '<i class="fas fa-spinner"></i>';
+        } else if (step.status === 'success' || step.status === 'completed') {
+            icon = '<i class="fas fa-check-circle"></i>';
+        } else if (step.status === 'error') {
+            icon = '<i class="fas fa-times-circle"></i>';
+        }
+        
+        stepDiv.innerHTML = `
+            <div class="step-icon ${step.status}">
+                ${icon}
+            </div>
+            <div class="step-content">
+                <div class="step-fabric">Fabric ${step.fabric}</div>
+                <div class="step-device">${step.device}</div>
+                <div class="step-message">${step.message}</div>
+            </div>
+        `;
+        
+        stepsContainer.appendChild(stepDiv);
+    }
+
+    function renderProfileHeader(profileName, profileIndex, totalProfiles) {
+        const stepsContainer = document.getElementById('stepsContainer');
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'profile-header';
+        headerDiv.innerHTML = `
+            <i class="fas fa-server"></i> ${profileName}
+            <span class="profile-count">${profileIndex + 1} / ${totalProfiles}</span>
+        `;
+        stepsContainer.appendChild(headerDiv);
+    }
+
+    function showSummary(success, steps, isBulk) {
+        const loadingContainer = document.getElementById('loadingContainer');
+        const summaryContainer = document.getElementById('summaryContainer');
+        
+        loadingContainer.style.display = 'none';
+                // Handle case where no steps were performed
+        if (!steps || steps.length === 0) {
+            summaryContainer.className = 'deployment-summary success';
+            summaryContainer.innerHTML = `
+                <div class="summary-icon success">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <div class="summary-title">No Configuration Required</div>
+                <div class="summary-message">Configuration was not enabled for any fabric.</div>
+                <div class="action-buttons">
+                    <a href="{% url 'ucs_san_builder_app:build' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Deployment
+                    </a>
+                    <a href="{% url 'ucs_san_builder_app:home' %}" class="btn btn-secondary">
+                        <i class="fas fa-home"></i> Go Home
+                    </a>
+                </div>
+            `;
+            summaryContainer.style.display = 'block';
+            sessionStorage.removeItem('deploymentConfig');
+            sessionStorage.removeItem('bulkDeploymentConfigs');
+            return;
+        }
+                const summaryClass = success ? 'success' : 'error';
+        const summaryIcon = success ? 'fa-check-circle' : 'fa-exclamation-triangle';
+        const summaryTitle = success 
+            ? (isBulk ? 'Bulk Deployment Successful!' : 'Deployment Successful!') 
+            : (isBulk ? 'Bulk Deployment Completed with Errors' : 'Deployment Completed with Errors');
+        const summaryMessage = success 
+            ? (isBulk ? 'All server profiles have been configured successfully.' : 'SAN has been configured successfully.')
+            : 'Please check the details above.';
+        
+        summaryContainer.className = `deployment-summary ${summaryClass}`;
+        summaryContainer.innerHTML = `
+            <div class="summary-icon ${summaryClass}">
+                <i class="fas ${summaryIcon}"></i>
+            </div>
+            <div class="summary-title">${summaryTitle}</div>
+            <div class="summary-message">${summaryMessage}</div>
+            <div class="action-buttons">
+                <a href="{% url 'ucs_san_builder_app:build' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> New Deployment
+                </a>
+                <a href="{% url 'ucs_san_builder_app:home' %}" class="btn btn-secondary">
+                    <i class="fas fa-home"></i> Go Home
+                </a>
+            </div>
+        `;
+        summaryContainer.style.display = 'block';
+        
+        sessionStorage.removeItem('deploymentConfig');
+        sessionStorage.removeItem('bulkDeploymentConfigs');
+    }
+
+    function deploySingleConfig(config) {
+        const payload = {
+            fabric_a: config.fabric_a || null,
+            fabric_b: config.fabric_b || null,
+            storage: config.storage || null,
+            server_profile_name: config.server_profile_name || 'Unknown',
+            intersight_account: config.intersight_account || 'Unknown',
+            organization_name: config.organization_name || 'Unknown'
+        };
+
+        return fetch("{% url 'ucs_san_builder_app:deploy_device_aliases' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        }).then(response => response.json());
+    }
+
+    function startDeployment() {
+        const loadingContainer = document.getElementById('loadingContainer');
+        const stepsContainer = document.getElementById('stepsContainer');
+        
+        deploySingleConfig(deploymentConfig)
+        .then(data => {
+            loadingContainer.style.display = 'none';
+            stepsContainer.style.display = 'block';
+            
+            if (data.steps && data.steps.length > 0) {
+                data.steps.forEach((step, index) => {
+                    setTimeout(() => {
+                        renderStep(step);
+                        if (index === data.steps.length - 1) {
+                            setTimeout(() => {
+                                showSummary(data.success, data.steps, false);
+                            }, 500);
+                        }
+                    }, index * 300);
+                });
+            } else {
+                showSummary(data.success, [], false);
+            }
+        })
+        .catch(error => {
+            console.error('Deployment error:', error);
+            loadingContainer.style.display = 'none';
+            stepsContainer.style.display = 'block';
+            stepsContainer.innerHTML = `
+                <div class="deployment-step error">
+                    <div class="step-icon error">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div class="step-content">
+                        <div class="step-device">Deployment Error</div>
+                        <div class="step-message">Failed to complete deployment: ${error.message}</div>
+                    </div>
+                </div>
+            `;
+            showSummary(false, [], false);
+        });
+    }
+
+    async function startBulkDeployment(configs) {
+        const loadingContainer = document.getElementById('loadingContainer');
+        const stepsContainer = document.getElementById('stepsContainer');
+        const totalProfiles = configs.length;
+
+        // Update loading text for bulk mode
+        document.querySelector('.loading-text').textContent = `Deploying ${totalProfiles} server profiles...`;
+        document.querySelector('.loading-subtext').textContent = 'Each profile will be configured sequentially.';
+        document.querySelector('.progress-header p').textContent = `🚀 Bulk deployment — ${totalProfiles} server profiles`;
+
+        let allSteps = [];
+        let overallSuccess = true;
+
+        for (let i = 0; i < configs.length; i++) {
+            const config = configs[i];
+            const profileName = config.server_profile_name || `Profile ${i + 1}`;
+
+            // Update loading text with current profile
+            if (i === 0) {
+                loadingContainer.style.display = 'none';
+                stepsContainer.style.display = 'block';
+            }
+
+            // Render profile header
+            renderProfileHeader(profileName, i, totalProfiles);
+
+            // Add progress bar after first profile header (only once)
+            if (i === 0) {
+                const progressBar = document.createElement('div');
+                progressBar.className = 'bulk-progress-bar';
+                progressBar.id = 'bulkProgressBar';
+                progressBar.innerHTML = `<div class="bulk-progress-bar-fill" id="bulkProgressFill" style="width: 0%"></div>`;
+                stepsContainer.insertBefore(progressBar, stepsContainer.firstChild);
+            }
+
+            // Update progress bar
+            const progressPercent = ((i) / totalProfiles) * 100;
+            document.getElementById('bulkProgressFill').style.width = `${progressPercent}%`;
+
+            try {
+                const data = await deploySingleConfig(config);
+
+                if (data.steps && data.steps.length > 0) {
+                    // Render steps with stagger effect
+                    for (let j = 0; j < data.steps.length; j++) {
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                        renderStep(data.steps[j]);
+                    }
+                    allSteps = allSteps.concat(data.steps);
+                }
+
+                if (!data.success) {
+                    overallSuccess = false;
+                }
+            } catch (error) {
+                console.error(`Deployment error for ${profileName}:`, error);
+                overallSuccess = false;
+                const errorStep = {
+                    fabric: '—',
+                    device: profileName,
+                    status: 'error',
+                    message: `Failed to deploy: ${error.message}`
+                };
+                renderStep(errorStep);
+                allSteps.push(errorStep);
+            }
+
+            // Update progress bar after completion
+            const completedPercent = ((i + 1) / totalProfiles) * 100;
+            document.getElementById('bulkProgressFill').style.width = `${completedPercent}%`;
+
+            // Small pause between profiles for visual clarity
+            if (i < configs.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+
+        // Show overall summary
+        setTimeout(() => {
+            showSummary(overallSuccess, allSteps, true);
+        }, 500);
+    }
+    
+    // Start deployment after page loads
+    if (bulkDeploymentConfigs && bulkDeploymentConfigs.length > 0) {
+        setTimeout(() => startBulkDeployment(bulkDeploymentConfigs), 1000);
+    } else if (deploymentConfig) {
+        setTimeout(startDeployment, 1000);
+    }
+</script>
+{% endblock %}
